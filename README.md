@@ -22,12 +22,14 @@ then assembling context under a strict token budget.
 ## Features
 
 - `build_graph()` — static (AST) repository code graph: module/class/function/method
-  nodes; `DEFINES` / `IMPORTS` / `CALLS` edges; hub-name noise capping; JSON-serializable.
-- `TfidfEmbedder` — zero-dependency reference embedder. The interface
-  (`embed()` / `embed_node()`) is deliberately identical to a dense code-embedding
-  adapter, so official **Gemma 4 embeddings** drop in with two methods.
+  nodes; `DEFINES` / `IMPORTS` / `CALLS` edges; hub-name noise capping; method-body
+  dedenting; JSON-serializable.
+- `TfidfEmbedder` — zero-dependency reference embedder with fit-time vector caching.
+  The interface (`embed()` / `embed_node()`) is deliberately identical to a dense
+  code-embedding adapter, so official **Gemma 4 embeddings** drop in with two methods.
 - `GraphRetriever` — semantic seeds + propagation over `CALLS`/`IMPORTS`,
-  merged reranking (no seed lock-in), and budgeted context assembly.
+  merged reranking (no seed lock-in), tunable mixing weight `beta`, and budgeted
+  context assembly.
 
 ## Install
 
@@ -48,59 +50,57 @@ emb = TfidfEmbedder()
 emb.fit(ids, [g.nodes[i].doc + "\n" + g.nodes[i].code for i in ids])
 
 r = GraphRetriever(g, emb)
-nodes = r.graph_retrieve("decode token and verify its signature", k_seeds=5)
+nodes = r.graph_retrieve("decode token and verify its signature", beta=0.15)
 context, tokens = r.assemble_context(nodes, budget_tokens=1500)
 ```
 
 ## Reproduce the benchmark
 
 ```bash
-python experiments/run_demo.py
+python experiments/run_benchmark.py   # full multi-repo benchmark + ablation
+python experiments/run_demo.py        # original single-repo demo
+python -m pytest tests/ -q            # 14 unit tests
 ```
 
-Outputs `results/results.json` and `results/fig_retrieval_comparison.png`
-(clones [pyjwt](https://github.com/jpadilla/pyjwt) automatically on first run).
+`run_benchmark.py` clones [pyjwt](https://github.com/jpadilla/pyjwt) and
+[itsdangerous](https://github.com/pallets/itsdangerous) on first run and writes
+`results/benchmark.json` plus three figures.
 
-## Prototype results (pyjwt, 173 nodes / 419 edges)
+## Results (two repositories)
 
-| Suite | Metric | Flat (embedding only) | Graph-expanded (ours) |
-|---|---|---|---|
-| Direct lookup (n=5) | recall@5 / recall@10 | 0.90 / 0.90 | **1.00 / 1.00** |
-| Multi-hop dependency (n=3) | recall@10 | 0.833 | **0.917** |
-| Multi-hop | gold coverage in 1500-token context | 0.667 | 0.667 (≈ same tokens) |
+| Repository | Suite | Metric | Flat | Graph-expanded (ours) |
+|---|---|---|---|---|
+| pyjwt (173 nodes) | Direct (n=5) | recall@10 | 0.90 | **1.00** |
+| pyjwt | Multi-hop (n=3) | recall@10 | 0.833 | **0.917** |
+| itsdangerous (80 nodes) | Direct (n=5) | recall@10 | **1.00** | 0.90 |
+| itsdangerous | Multi-hop (n=2) | recall@10 | 0.50 | **1.00** |
 
-![results](results/fig_retrieval_comparison.png)
+Multi-hop gains replicate across both repositories (+8.4 and +50 recall points).
+We also report an **honest negative result**: on lexically unambiguous direct
+queries in itsdangerous, propagation slightly hurts recall (1.00 → 0.90) by
+diluting the top-k with neighbors — the method helps when the query underdetermines
+structure, not when flat retrieval is already certain.
 
-Gains concentrate exactly where lexical retrieval underdetermines structure:
-multi-file flows and dependency/impact queries.
+### Beta ablation (mean recall@10 over all queries)
+
+| β | 0.0 (pure semantic) | 0.15 | 0.35 | 0.6 | 1.0 |
+|---|---|---|---|---|---|
+| pyjwt | 0.875 | **0.969** | 0.969 | 0.969 | 0.969 |
+| itsdangerous | 0.857 | **1.000** | 0.929 | 0.929 | 0.929 |
+
+A small mixing weight (β=0.15) is optimal in both repositories; over-weighting the
+graph re-introduces neighbor dilution.
+
+![Retrieval comparison](results/fig_retrieval_comparison.png)
+![Beta ablation](results/fig_ablation_beta.png)
+![Generalization](results/fig_generalization.png)
 
 ## Roadmap
 
-- Adapter for the competition-provided **code-graphs** and **Gemma 4 embeddings**
-  (two-method interface, no pipeline changes).
-- Scale evaluation to a 50–100 task SWE-bench Lite subset: retrieval recall,
-  context tokens, and end-to-end patch accuracy with an offline Gemma 4 agent
-  (E4B / 26B MoE).
-- Ablations: graph-only vs embed-only vs hybrid; propagation weight `beta` sweep.
+- Load the competition-provided code-graphs and Gemma 4 embeddings via the adapter.
+- Scale to a 50–100 task SWE-bench Lite subset; add end-to-end patch accuracy for an
+  offline Gemma 4 agent (E4B / 26B MoE).
+- Confidence-gated propagation to address the direct-query regression.
+- Sweep propagation depth beyond one hop.
 
-## Repository layout
-
-```
-src/repo_graph_rag/   # library (codegraph.py, retriever.py)
-experiments/          # reproducible demo
-results/              # results.json + figures
-paper/                # competition writeup (PROJECT_DESCRIPTION.md)
-notebooks/            # demo notebook
-docs/                 # literature notes, paper outline
-```
-
-## Citation
-
-```
-Hkate777. repo-graph-rag: Graph-Grounded Retrieval for Offline Gemma 4
-Coding Agents. Kaggle Gemma 4 Developer Agent Paper Track, 2026.
-```
-
-## License
-
-Apache 2.0 — see [LICENSE](LICENSE).
+Built for the [Gemma 4 Developer Agent — Paper Track](https://www.kaggle.com/competitions/gemma-4-developer-agent-paper) (Kaggle / Google DeepMind).
