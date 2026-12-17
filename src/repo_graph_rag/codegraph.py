@@ -146,8 +146,13 @@ def build_graph(repo_dir: str, package_subdir: str = "") -> Graph:
                         continue
                     for dst in targets:
                         _add(nid, dst, "CALLS")
-    # 去重 DEFINES/IMPORTS
-    g.edges = [e for e in g.edges if e[2] == "CALLS" or (e[0], e[1], e[2]) not in seen_edges and not seen_edges.add((e[0], e[1], e[2]))]
+    # 统一去重所有边（DEFINES/IMPORTS 此前直接 append，可能重复）
+    deduped, seen_all = [], set()
+    for e in g.edges:
+        if e not in seen_all:
+            seen_all.add(e)
+            deduped.append(e)
+    g.edges = deduped
     return g
 
 
