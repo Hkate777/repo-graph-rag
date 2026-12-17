@@ -21,6 +21,9 @@ class TfidfEmbedder:
 
     def fit(self, node_ids, docs):
         self.n_docs = len(docs)
+        self._node_tf = {}
+        self.df = defaultdict(int)
+        # 第一遍：统计词频与文档频率
         for nid, doc in zip(node_ids, docs):
             counts = defaultdict(int)
             for t in _tok(doc):
@@ -28,6 +31,8 @@ class TfidfEmbedder:
             self._node_tf[nid] = counts
             for t in counts:
                 self.df[t] += 1
+        # 第二遍：df 齐全后预计算并缓存归一化向量（避免每次 sim 重算）
+        self._node_vec = {nid: self._vec(tf) for nid, tf in self._node_tf.items()}
 
     def _vec(self, counts):
         vec = {}
@@ -47,14 +52,13 @@ class TfidfEmbedder:
         return self._vec(counts)
 
     def embed_node(self, node_id):
-        return self._vec(self._node_tf[node_id])
+        return self._node_vec.get(node_id, {})
 
     def sim(self, qvec, node_id):
-        nv = self._node_tf.get(node_id)
-        if nv is None:
+        node_vec = self._node_vec.get(node_id)
+        if not node_vec:
             return 0.0
-        node_vec = self._vec(nv)
-        # 稀疏点积
+        # 稀疏点积：遍历较短的那个向量
         if len(qvec) < len(node_vec):
             return sum(w * node_vec.get(t, 0.0) for t, w in qvec.items())
         return sum(w * qvec.get(t, 0.0) for t, w in node_vec.items())
