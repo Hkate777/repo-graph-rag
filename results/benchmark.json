@@ -1,0 +1,225 @@
+{
+  "pyjwt": {
+    "graph": {
+      "n_nodes": 173,
+      "n_edges": 419,
+      "n_calls": 151,
+      "direct": [
+        {
+          "query": "token is expired, expiration claim validation fails",
+          "gold": [
+            "api_jwt.py"
+          ],
+          "flat_recall@5": 1.0,
+          "flat_recall@10": 1.0,
+          "graph_recall@5": 1.0,
+          "graph_recall@10": 1.0
+        },
+        {
+          "query": "HMAC RSA ECDSA signing and verification algorithm",
+          "gold": [
+            "algorithms.py"
+          ],
+          "flat_recall@5": 1.0,
+          "flat_recall@10": 1.0,
+          "graph_recall@5": 1.0,
+          "graph_recall@10": 1.0
+        },
+        {
+          "query": "fetch JSON web keys from JWKS endpoint",
+          "gold": [
+            "jwks_client.py"
+          ],
+          "flat_recall@5": 1.0,
+          "flat_recall@10": 1.0,
+          "graph_recall@5": 1.0,
+          "graph_recall@10": 1.0
+        },
+        {
+          "query": "decode token and verify its signature",
+          "gold": [
+            "api_jws.py",
+            "api_jwt.py"
+          ],
+          "flat_recall@5": 0.5,
+          "flat_recall@10": 0.5,
+          "graph_recall@5": 1.0,
+          "graph_recall@10": 1.0
+        },
+        {
+          "query": "base64url encode decode with padding",
+          "gold": [
+            "utils.py"
+          ],
+          "flat_recall@5": 1.0,
+          "flat_recall@10": 1.0,
+          "graph_recall@5": 1.0,
+          "graph_recall@10": 1.0
+        }
+      ],
+      "multihop": [
+        {
+          "query": "which modules does the JWS encode pipeline depend on internally",
+          "seed": "PyJWS.encode",
+          "gold": [
+            "algorithms.py",
+            "api_jwt.py",
+            "jwk_set_cache.py",
+            "utils.py"
+          ],
+          "flat_recall@10": 0.5,
+          "graph_recall@10": 0.75,
+          "flat_tokens": 1428,
+          "graph_tokens": 1081
+        },
+        {
+          "query": "what code paths call into the base64url decode helper",
+          "seed": "base64url_decode",
+          "gold": [
+            "algorithms.py",
+            "api_jws.py"
+          ],
+          "flat_recall@10": 1.0,
+          "graph_recall@10": 1.0,
+          "flat_tokens": 1368,
+          "graph_tokens": 1068
+        },
+        {
+          "query": "which components does the top-level jwt decode flow invoke",
+          "seed": "PyJWT.decode",
+          "gold": [
+            "api_jws.py"
+          ],
+          "flat_recall@10": 1.0,
+          "graph_recall@10": 1.0,
+          "flat_tokens": 322,
+          "graph_tokens": 1113
+        }
+      ],
+      "ablation": {
+        "0.0": 0.875,
+        "0.15": 0.9688,
+        "0.35": 0.9688,
+        "0.6": 0.9688,
+        "1.0": 0.9688
+      }
+    },
+    "direct": {
+      "flat_recall@5": 0.9,
+      "flat_recall@10": 0.9,
+      "graph_recall@5": 1.0,
+      "graph_recall@10": 1.0
+    },
+    "multihop": {
+      "flat_recall@10": 0.8333333333333334,
+      "graph_recall@10": 0.9166666666666666,
+      "flat_tokens": 1039.3333333333333,
+      "graph_tokens": 1087.3333333333333
+    }
+  },
+  "itsdangerous": {
+    "graph": {
+      "n_nodes": 80,
+      "n_edges": 227,
+      "n_calls": 109,
+      "direct": [
+        {
+          "query": "sign a value with HMAC and verify the signature",
+          "gold": [
+            "signer.py"
+          ],
+          "flat_recall@5": 1.0,
+          "flat_recall@10": 1.0,
+          "graph_recall@5": 1.0,
+          "graph_recall@10": 1.0
+        },
+        {
+          "query": "URL safe base64 encoding and decoding helpers",
+          "gold": [
+            "encoding.py"
+          ],
+          "flat_recall@5": 1.0,
+          "flat_recall@10": 1.0,
+          "graph_recall@5": 1.0,
+          "graph_recall@10": 1.0
+        },
+        {
+          "query": "timestamp signer validate age and timestamp",
+          "gold": [
+            "timed.py"
+          ],
+          "flat_recall@5": 1.0,
+          "flat_recall@10": 1.0,
+          "graph_recall@5": 1.0,
+          "graph_recall@10": 1.0
+        },
+        {
+          "query": "load payload and raise bad signature exception",
+          "gold": [
+            "exc.py",
+            "serializer.py"
+          ],
+          "flat_recall@5": 1.0,
+          "flat_recall@10": 1.0,
+          "graph_recall@5": 0.5,
+          "graph_recall@10": 0.5
+        },
+        {
+          "query": "compact JSON dumps and loads serializer",
+          "gold": [
+            "_json.py"
+          ],
+          "flat_recall@5": 1.0,
+          "flat_recall@10": 1.0,
+          "graph_recall@5": 1.0,
+          "graph_recall@10": 1.0
+        }
+      ],
+      "multihop": [
+        {
+          "query": "which helpers does the signer unsign flow depend on internally",
+          "seed": "Signer.unsign",
+          "gold": [
+            "encoding.py"
+          ],
+          "flat_recall@10": 0.0,
+          "graph_recall@10": 1.0,
+          "flat_tokens": 729,
+          "graph_tokens": 1391
+        },
+        {
+          "query": "what code paths call into the want_bytes conversion helper",
+          "seed": "want_bytes",
+          "gold": [
+            "serializer.py",
+            "signer.py",
+            "timed.py"
+          ],
+          "flat_recall@10": 1.0,
+          "graph_recall@10": 1.0,
+          "flat_tokens": 1053,
+          "graph_tokens": 1022
+        }
+      ],
+      "ablation": {
+        "0.0": 0.8571,
+        "0.15": 1.0,
+        "0.35": 0.9286,
+        "0.6": 0.9286,
+        "1.0": 0.9286
+      }
+    },
+    "direct": {
+      "flat_recall@5": 1.0,
+      "flat_recall@10": 1.0,
+      "graph_recall@5": 0.9,
+      "graph_recall@10": 0.9
+    },
+    "multihop": {
+      "flat_recall@10": 0.5,
+      "graph_recall@10": 1.0,
+      "flat_tokens": 891.0,
+      "graph_tokens": 1206.5
+    }
+  }
+}
